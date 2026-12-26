@@ -297,6 +297,12 @@ body.page-leaving {
   --exit-duration: 0.9s;
 }
 
+/* No hovering the title while it draws out */
+body.page-leaving #projects-title .hitbox {
+  pointer-events: none;
+  cursor: default;
+}
+
 body.page-leaving main > .divider {
   animation: exit-right var(--exit-duration) linear forwards;
 }

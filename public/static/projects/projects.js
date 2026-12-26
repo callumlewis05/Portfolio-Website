@@ -13,6 +13,10 @@ const HITBOX_PADDING = 10;
 // Wave timings
 const WAVE_STEP_DELAY  = 250; // time between each outward "ring"
 
+// redirect() (home.js) adds .page-leaving to <body> and draws the title out.
+// From then on the hover wave must not touch the letters.
+const isLeaving = () => document.body.classList.contains('page-leaving');
+
 // Helper: create SVG element
 function svgEl(tag, attrs = {}) {
   const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -50,6 +54,7 @@ function clearWaveTimers() {
 
 function setLetterState(letterRec, on) {
   // "on" means apply hover state (your existing behavior: hide tops)
+  if (isLeaving()) return;
   letterRec.desired = on;
 
   if (letterRec.g.dataset.ready !== '1') return;
@@ -60,6 +65,7 @@ function setLetterState(letterRec, on) {
 }
 
 function startWaveFrom(centerIdx) {
+  if (isLeaving()) return;
   activeCenterIndex = centerIdx;
   waveToken++;
   const token = waveToken;
@@ -89,7 +95,7 @@ function startWaveFrom(centerIdx) {
 function reverseWaveFrom(centerIdx) {
   // If you want leave to always run, even if the active center changed,
   // comment out the next line.
-  if (activeCenterIndex !== centerIdx) return;
+  if (isLeaving() || activeCenterIndex !== centerIdx) return;
 
   waveToken++;
   const token = waveToken;
@@ -157,13 +163,14 @@ for (const [key, paths] of groups.entries()) {
     g,
     hitbox,
     tops: [],
+    bases: [],
     desired: false, // whether we WANT hover-state once ready
+    drawing: false, // true while the draw-in is running (see drawTitleIn)
+    pending: 0,     // strokes still drawing in
   };
   const myIndex = letters.length;
   letters.push(letterRec);
   hitbox.dataset.index = String(myIndex);
-
-  let finished = 0;
 
   // Recreate each path inside this letter group (base + top)
   paths.forEach((orig) => {
@@ -178,41 +185,64 @@ for (const [key, paths] of groups.entries()) {
 
     const len = top.getTotalLength();
     top.dataset.len = String(len);
-    letterRec.tops.push(top);
-
-    // Set dash values for top (with “no transition during setup”)
-    top.style.transition = 'none';
     top.style.strokeDasharray = `${len}`;
-    top.style.strokeDashoffset = `${len}`; // hidden
-    top.getBoundingClientRect();           // commit hidden state
-    top.style.transition = '';             // revert to CSS transition
+    letterRec.tops.push(top);
+    letterRec.bases.push(base);
 
-    requestAnimationFrame(() => {
-      top.style.strokeDashoffset = '0';    // draw in
-    });
-
-    const onDrawDone = (e) => {
+    // Draw-in finished for this stroke: show its orange base, and once the
+    // whole letter is drawn, let the hover wave use it. Hover transitions also
+    // end here, so only count while a draw-in is running.
+    top.addEventListener('transitionend', (e) => {
       if (e.propertyName !== 'stroke-dashoffset') return;
-      top.removeEventListener('transitionend', onDrawDone);
+      if (!letterRec.drawing || isLeaving()) return;
       base.style.opacity = '1';
 
-      finished++;
-      if (finished === paths.length) {
-        g.dataset.ready = '1';
+      if (--letterRec.pending > 0) return;
+      letterRec.drawing = false;
+      g.dataset.ready = '1';
 
-        // If a wave wants this letter "on" already, apply now
-        if (letterRec.desired) {
-          letterRec.tops.forEach(t => (t.style.strokeDashoffset = t.dataset.len));
-        }
+      // If a wave wants this letter "on" already, apply now
+      if (letterRec.desired) {
+        letterRec.tops.forEach(t => (t.style.strokeDashoffset = t.dataset.len));
       }
-    };
-    top.addEventListener('transitionend', onDrawDone);
+    });
   });
 
   // Hook into wave behavior
   hitbox.addEventListener('pointerenter', () => startWaveFrom(myIndex));
   hitbox.addEventListener('pointerleave', () => reverseWaveFrom(myIndex));
 }
+
+// Draw the title in from scratch: on first load, and again whenever the page
+// is shown after leaving (the exit leaves the title drawn out).
+function drawTitleIn() {
+  // Drop any hover wave still running from before
+  waveToken++;
+  clearWaveTimers();
+  activeCenterIndex = null;
+
+  // Jump to the hidden state without transitions...
+  letters.forEach(rec => {
+    rec.desired = false;
+    rec.drawing = true;
+    rec.pending = rec.tops.length;
+    rec.g.dataset.ready = '0';
+    rec.bases.forEach(b => { b.style.transition = 'none'; b.style.opacity = '0'; });
+    rec.tops.forEach(t => { t.style.transition = 'none'; t.style.strokeDashoffset = t.dataset.len; });
+  });
+  svg.getBoundingClientRect(); // commit the hidden state
+
+  // ...then restore the CSS transitions and draw in on the next frame
+  letters.forEach(rec => {
+    rec.bases.forEach(b => { b.style.transition = ''; });
+    rec.tops.forEach(t => { t.style.transition = ''; });
+  });
+  requestAnimationFrame(() => {
+    letters.forEach(rec => rec.tops.forEach(t => { t.style.strokeDashoffset = '0'; }));
+  });
+}
+
+drawTitleIn();
 
 // document.querySelectorAll(".project-row").forEach(row => {
 //   const img = row.querySelector(".gif");
@@ -237,9 +267,11 @@ document.querySelectorAll(".row-inner-container").forEach(row => {
   })
 });
 
-// Coming back with the browser's Back button can restore this page exactly as
-// it was left, with the exit animation finished and everything hidden. Drop
-// the exit class so the entrance plays again.
+// Coming back with the browser's Back/Forward buttons can restore this page
+// exactly as it was left: exit finished, title drawn out, maybe mid-hover.
+// Drop the exit class so the entrance plays again, and redraw the title.
 window.addEventListener('pageshow', (event) => {
-  if (event.persisted) document.body.classList.remove('page-leaving');
+  if (!event.persisted) return;
+  document.body.classList.remove('page-leaving');
+  drawTitleIn();
 });

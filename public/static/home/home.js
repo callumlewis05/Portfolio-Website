@@ -9,6 +9,11 @@ function redirect(url) {
   };
 
   Array.from(items).forEach(element => {
+    // Remember the element's own inline animation so it can be put back if
+    // the page is restored by Back/Forward (see the pageshow listener below).
+    if (!('enterAnimation' in element.dataset)) {
+      element.dataset.enterAnimation = element.style.animation;
+    }
     element.style.animation = getComputedStyle(element).animation.replace(
       /(in-up|in-down|in-left|in-right)/g,
       match => reverseMaps[match]
@@ -23,9 +28,10 @@ function redirect(url) {
   const onProjects = !!document.querySelector('#projects-title');
 
   if (onProjects) {
-    delayMs = Math.max(delayMs, animateProjectsTitleOut());
-    // Play the projects list's entrance in reverse (see .page-leaving in projects.css)
+    // Play the projects list's entrance in reverse (see .page-leaving in
+    // projects.css). Set first: it also stops the title's hover wave.
     document.body.classList.add('page-leaving');
+    delayMs = Math.max(delayMs, animateProjectsTitleOut());
   }
 
   setTimeout(() => {
@@ -85,15 +91,17 @@ function animateProjectsTitleOut() {
 
   const maxMs = Math.max(...tops.map(getTransitionTotalMs), 0);
 
-  // Force an actual "out" animation even if currently already hidden:
-  // 1) jump to visible (0) without transition
+  // Draw out from wherever each stroke is right now (it may be part-way through
+  // the draw-in or a hover), instead of snapping it back to fully drawn:
+  // 1) pin the current position without transition
   // 2) next frame: transition to hidden (len)
-  tops.forEach(t => {
+  const current = tops.map(t => getComputedStyle(t).strokeDashoffset);
+  tops.forEach((t, i) => {
     t.style.transition = 'none';
-    t.style.strokeDashoffset = '0';
+    t.style.strokeDashoffset = current[i];
   });
 
-  // Commit the "0" state
+  // Commit the pinned state
   svg.getBoundingClientRect();
 
   // Restore transitions (use CSS-defined transition)
@@ -227,3 +235,14 @@ function toggleMouseEffects() {
   });
 })();
 
+
+// Back/Forward can restore a page exactly as redirect() left it, with every
+// element slid off screen. Put the entrance animations back so they replay.
+window.addEventListener('pageshow', (event) => {
+  if (!event.persisted) return;
+  Array.from(document.getElementsByClassName('home-element')).forEach(element => {
+    if (!('enterAnimation' in element.dataset)) return;
+    element.style.animation = element.dataset.enterAnimation;
+    delete element.dataset.enterAnimation;
+  });
+});
