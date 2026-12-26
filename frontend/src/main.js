@@ -27,9 +27,14 @@ async function loadShader(url) {
 const vertexShader = await loadShader(vertexShaderUrl);
 const fragmentShader = await loadShader(fragmentShaderUrl);
 
-// image intrinsic size
-const _size = [2000, 2500];
 const image = document.querySelector('#image');
+
+// Texture size: the SVG's own aspect ratio (703 x 215), scaled up for sharpness.
+// It must match the SVG's shape: when drawImage() draws an SVG into a box of a
+// different shape, Chrome stretches it but Firefox keeps its aspect ratio
+// (letterboxing), which made the welcome text look squashed in Firefox.
+const TEXTURE_SCALE = 4;
+const _size = [703 * TEXTURE_SCALE, 215 * TEXTURE_SCALE];
 
 // vars that will be set inside initWebGL
 let renderer, gl, flowmap, geometry, texture, program, mesh;
@@ -221,7 +226,14 @@ function initWebGL() {
     tempCanvas.width = _size[0];
     tempCanvas.height = _size[1];
 
-    const svgData = new XMLSerializer().serializeToString(svgElement);
+    // Give the copy we rasterise the texture's exact pixel size, so every
+    // browser draws it 1:1 instead of rescaling it in its own way.
+    const svgClone = svgElement.cloneNode(true);
+    svgClone.setAttribute('width', _size[0]);
+    svgClone.setAttribute('height', _size[1]);
+    svgClone.setAttribute('preserveAspectRatio', 'none');
+
+    const svgData = new XMLSerializer().serializeToString(svgClone);
     const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(svgBlob);
 
