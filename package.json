@@ -1,0 +1,11 @@
+{
+  "name": "portfolio-website",
+  "private": true,
+  "description": "Dependencies for the Vercel functions in api/ (the site itself is built from frontend/)",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "resend": "^6.51.2"
+  }
+}

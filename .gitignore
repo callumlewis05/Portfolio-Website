@@ -5,4 +5,5 @@ venv
 line_count.py
 .requirements.txt.*
 frontend/node_modules
+/node_modules
 .vercel
