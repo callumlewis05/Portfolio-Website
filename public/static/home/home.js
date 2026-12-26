@@ -18,11 +18,14 @@ function redirect(url) {
   // --- SVG draw-out on projects page ---
   let delayMs = 1000; // fallback
 
-  const path = window.location.pathname;
-  const onProjects = path === '/projects/' || path === '/projects';
+  // Detect the projects page by its content rather than its URL, which can be
+  // /projects, /projects/ or /projects.html depending on the server.
+  const onProjects = !!document.querySelector('#projects-title');
 
   if (onProjects) {
     delayMs = Math.max(delayMs, animateProjectsTitleOut());
+    // Play the projects list's entrance in reverse (see .page-leaving in projects.css)
+    document.body.classList.add('page-leaving');
   }
 
   setTimeout(() => {

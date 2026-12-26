@@ -256,6 +256,90 @@ main {
   animation: enter-right 1.2s ease-in-out;
 }
 
+/* Stagger the entrance: projects animate one after another, each (with the
+   divider below it) starting as soon as the one above has finished, so they
+   never overlap. --project-duration sets both the length of each project's
+   animation and the gap between starts. "backwards" keeps an element in its
+   starting state (off-screen / covered) while it waits for its turn.
+   main's children alternate row, divider, row, ...: add a pair of
+   selectors here when adding a sixth project. */
+main {
+  --project-duration: 0.6s;
+}
+
+main > .divider,
+main > .project-row::before {
+  animation-duration: var(--project-duration);
+  animation-delay: calc(var(--stagger, 0) * var(--project-duration));
+  animation-fill-mode: backwards;
+  /* Linear keeps a constant speed, so the cascade flows from one project into
+     the next instead of slowing down and speeding up at each handover. */
+  animation-timing-function: linear;
+}
+
+main > :nth-child(3),
+main > :nth-child(4) { --stagger: 1; }
+main > :nth-child(5),
+main > :nth-child(6) { --stagger: 2; }
+main > :nth-child(7),
+main > :nth-child(8) { --stagger: 3; }
+main > :nth-child(9),
+main > :nth-child(10) { --stagger: 4; }
+main > :nth-child(11),
+main > :nth-child(12) { --stagger: 5; }
+
+/* Exit: redirect() (home.js) adds .page-leaving to <body> when leaving this
+   page. Everything leaves the way it came in, together, while the title
+   draws out: lines slide back off to the right, each project is covered
+   again from the bottom up, and the side line drops back down. It must
+   finish within redirect()'s ~1s before the next page loads. */
+body.page-leaving {
+  --exit-duration: 0.9s;
+}
+
+body.page-leaving main > .divider {
+  animation: exit-right var(--exit-duration) linear forwards;
+}
+
+body.page-leaving main > .project-row::before {
+  animation: cover var(--exit-duration) linear forwards;
+}
+
+body.page-leaving .svg-container .vertical-divider {
+  animation: exit-bottom var(--exit-duration) linear forwards;
+}
+
+@keyframes exit-right {
+  0% {
+    transform: translateX(0);
+  }
+
+  100% {
+    transform: translateX(100vw);
+  }
+}
+
+@keyframes exit-bottom {
+  0% {
+    transform: translateY(0);
+  }
+
+  100% {
+    transform: translateY(100vh);
+  }
+}
+
+/* The reverse of "reveal": the black cover grows back up over the row */
+@keyframes cover {
+  0% {
+    top: 100%;
+  }
+
+  100% {
+    top: 0;
+  }
+}
+
 @keyframes enter-right {
   0% {
     transform: translateX(100vw);

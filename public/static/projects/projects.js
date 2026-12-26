@@ -236,3 +236,10 @@ document.querySelectorAll(".row-inner-container").forEach(row => {
     row.addEventListener("mouseleave", () => {v.pause(); vids[0].classList.remove('hi')}); // holds current frame
   })
 });
+
+// Coming back with the browser's Back button can restore this page exactly as
+// it was left, with the exit animation finished and everything hidden. Drop
+// the exit class so the entrance plays again.
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) document.body.classList.remove('page-leaving');
+});
