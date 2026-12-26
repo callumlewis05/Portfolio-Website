@@ -7,7 +7,11 @@
     { "source": "/projects/:slug", "destination": "/projects/:slug/", "permanent": false }
   ],
   "rewrites": [
-    { "source": "/projects/crosswords/:path*", "destination": "https://REPLACE-crosswords.vercel.app/projects/crosswords/:path*" },
+    { "source": "/projects/crosswords/", "destination": "https://crossword-games.vercel.app/projects/crosswords/" },
+    { "source": "/projects/game-of-life/", "destination": "https://REPLACE-game-of-life.vercel.app/projects/game-of-life/" },
+    { "source": "/projects/ivp/", "destination": "https://REPLACE-ivp.vercel.app/projects/ivp/" },
+    { "source": "/projects/blackjack/", "destination": "https://REPLACE-blackjack.vercel.app/projects/blackjack/" },
+    { "source": "/projects/crosswords/:path*", "destination": "https://crossword-games.vercel.app/projects/crosswords/:path*" },
     { "source": "/projects/game-of-life/:path*", "destination": "https://REPLACE-game-of-life.vercel.app/projects/game-of-life/:path*" },
     { "source": "/projects/ivp/:path*", "destination": "https://REPLACE-ivp.vercel.app/projects/ivp/:path*" },
     { "source": "/projects/blackjack/:path*", "destination": "https://REPLACE-blackjack.vercel.app/projects/blackjack/:path*" }
